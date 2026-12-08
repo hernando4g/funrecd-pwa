@@ -1,0 +1,1 @@
+{"name": "FUNRECD - Registro de afiliados", "short_name": "FUNRECD", "id": "./", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#12358e", "theme_color": "#214bc0", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
