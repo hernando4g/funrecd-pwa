@@ -1,1 +1,18 @@
 const f=document.getElementById('registro'),r=document.getElementById('result'),b=f.querySelector('[type=submit]'); const db=new Promise((resolve,reject)=>{const q=indexedDB.open('funrecd-pruebas',1);q.onupgradeneeded=()=>q.result.createObjectStore('pendientes',{keyPath:'id'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);}); async function run(mode,fn){const d=await db;return new Promise((resolve,reject)=>{const t=d.transaction('pendientes',mode);const q=fn(t.objectStore('pendientes'));t.oncomplete=()=>resolve(q.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});} async function refresh(){document.getElementById('conexion').textContent=navigator.onLine?'Conexión de red disponible (servidor no configurado)':'Sin conexión';try{document.getElementById('pendientes').textContent='Registros locales de prueba: '+await run('readonly',s=>s.count());}catch{document.getElementById('pendientes').textContent='Almacenamiento local no disponible';}} f.addEventListener('submit',async e=>{e.preventDefault();if(!confirm('Confirme que todos los datos son ficticios.'))return;b.disabled=true;try{const data=Object.fromEntries(new FormData(f));await run('readwrite',s=>s.add({id:crypto.randomUUID(),fecha:new Date().toISOString(),data}));f.reset();r.textContent='Registro de prueba guardado localmente. Pendiente de sincronización.';await refresh();}catch{r.textContent='No se pudo guardar el registro.';}finally{b.disabled=false;}});f.addEventListener('reset',()=>r.textContent='');document.getElementById('borrar').onclick=async()=>{if(!confirm('¿Borrar todos los registros locales de prueba?'))return;try{await run('readwrite',s=>s.clear());await refresh();r.textContent='Registros de prueba borrados.';}catch{r.textContent='No se pudieron borrar los registros.';}};window.addEventListener('online',refresh);window.addEventListener('offline',refresh);refresh();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{document.getElementById('conexion').textContent+=' · No se pudo activar el modo sin internet';});
+// Prueba de identidad: no concede autorización ni envía datos al servidor.
+const authStatus=document.getElementById('authStatus');
+const logout=document.getElementById('logout');
+const googleButton=document.getElementById('googleButton');
+function initGoogle(){
+  if(!window.google?.accounts?.id){authStatus.textContent='Google no está disponible. Verifique la conexión.';return;}
+  google.accounts.id.initialize({client_id:'1044076875679-39ea1v7jet10k3qqmi1fvutjpdkf5a23.apps.googleusercontent.com',auto_select:false,callback:response=>{
+    if(!response.credential){authStatus.textContent='No se recibió la credencial.';return;}
+    // No persistir ni mostrar la credencial. La validación del servidor se hará en otra etapa.
+    authStatus.textContent='Google entregó una credencial. Pendiente de validación en el servidor.';
+    googleButton.hidden=true;logout.hidden=false;
+  }});
+  google.accounts.id.renderButton(googleButton,{theme:'outline',size:'large',text:'signin_with',locale:'es'});
+  authStatus.textContent='Seleccione su cuenta de Google para la prueba.';
+}
+logout.onclick=()=>{window.google?.accounts?.id?.disableAutoSelect();googleButton.hidden=false;logout.hidden=true;authStatus.textContent='Sesión de prueba finalizada. Puede seleccionar otra cuenta.';};
+const gis=document.createElement('script');gis.src='https://accounts.google.com/gsi/client';gis.async=true;gis.onload=initGoogle;gis.onerror=()=>{authStatus.textContent='No se pudo cargar Google. El formulario local de prueba sigue disponible.';};document.head.appendChild(gis);
